@@ -79,6 +79,22 @@ static std::vector<DWORD> findRunningProcesses(const std::wstring& targetDir, co
                 continue;
             }
 
+            // 스레드가 0개인 프로세스는 이미 종료되어 커널 핸들 해제만 대기 중인 좀비 프로세스이므로 무시
+            if (pe.cntThreads == 0) {
+                continue;
+            }
+
+            // 프로세스가 실제로 실행 중인지 확인 (이미 종료된 프로세스 제외)
+            HANDLE hCheck = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pe.th32ProcessID);
+            if (hCheck) {
+                DWORD exitCode = 0;
+                if (GetExitCodeProcess(hCheck, &exitCode) && exitCode != STILL_ACTIVE) {
+                    CloseHandle(hCheck);
+                    continue;
+                }
+                CloseHandle(hCheck);
+            }
+
             std::wstring curExe = pe.szExeFile;
             for (wchar_t& c : curExe) c = towlower(c);
 
@@ -669,7 +685,7 @@ static void runInstallWorker(HWND hDlg, WizardState* state) {
     }
 
     // 6. 셸 새로고침 알림 (탐색기 프로세스를 절대 종료하지 않고 안전하게 알림만 전송)
-    SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST | SHCNF_FLUSHNOWAIT, nullptr, nullptr);
+    SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
 
     PostMessageW(hDlg, WM_INSTALL_PROGRESS, 100, reinterpret_cast<LPARAM>(_wcsdup(L"설치 완료")));
     state->installSuccess = true;
