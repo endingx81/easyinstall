@@ -44,4 +44,7 @@ public:
 
     // 디렉터리 내 exe 파일 목록 검색 헬퍼 (GUI 콤보박스 채우기용)
     static std::vector<std::wstring> findExecutableFiles(const std::wstring& dirPath);
+
+    // 입력 경로를 기준으로 프로젝트 루트 하위 dist 폴더의 기본 Setup.exe 경로 계산
+    static std::wstring suggestDefaultOutputPath(const std::wstring& inputPath, const std::wstring& appName = L"", const std::wstring& appVersion = L"");
 };

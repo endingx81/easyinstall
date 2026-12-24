@@ -55,14 +55,10 @@ static void onInputPathChanged(HWND hDlg, const std::wstring& path) {
     wchar_t curOut[MAX_PATH];
     GetDlgItemTextW(hDlg, IDC_EDIT_OUTPUT, curOut, MAX_PATH);
     if (wcslen(curOut) == 0) {
-        wchar_t fullIn[MAX_PATH];
-        GetFullPathNameW(path.c_str(), MAX_PATH, fullIn, nullptr);
-        PathRemoveFileSpecW(fullIn);
-
-        wchar_t appName[MAX_PATH];
+        wchar_t appName[MAX_PATH], appVer[MAX_PATH];
         GetDlgItemTextW(hDlg, IDC_EDIT_APP_NAME, appName, MAX_PATH);
-        std::wstring outName = (wcslen(appName) > 0 ? appName : L"App") + std::wstring(L"_Setup.exe");
-        std::wstring outPath = std::wstring(fullIn) + L"\\" + outName;
+        GetDlgItemTextW(hDlg, IDC_EDIT_APP_VERSION, appVer, MAX_PATH);
+        std::wstring outPath = Builder::suggestDefaultOutputPath(path, appName, appVer);
         SetDlgItemTextW(hDlg, IDC_EDIT_OUTPUT, outPath.c_str());
     }
 }

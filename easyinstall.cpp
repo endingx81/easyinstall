@@ -91,8 +91,31 @@ int wmain(int argc, wchar_t* argv[]) {
             return ret;
         }
 
+        bool isAutoUpdate = (cmdLine.find(L"--update") != std::wstring::npos);
+
+        // --dir 인자가 지정되고 쓰기 가능하면 UAC 불필요 (포터블/사용자 폴더 업데이트 지원)
+        bool skipElevationForWritableDir = false;
+        if (isAutoUpdate) {
+            size_t dirPos = cmdLine.find(L"--dir");
+            if (dirPos != std::wstring::npos) {
+                size_t q1 = cmdLine.find(L'\"', dirPos + 5);
+                if (q1 != std::wstring::npos) {
+                    size_t q2 = cmdLine.find(L'\"', q1 + 1);
+                    if (q2 != std::wstring::npos && q2 > q1 + 1) {
+                        std::wstring dirArg = cmdLine.substr(q1 + 1, q2 - q1 - 1);
+                        std::wstring probe = dirArg + L"\\.__easyinstall_probe.tmp";
+                        HANDLE hProbe = CreateFileW(probe.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+                        if (hProbe != INVALID_HANDLE_VALUE) {
+                            CloseHandle(hProbe);
+                            skipElevationForWritableDir = true;
+                        }
+                    }
+                }
+            }
+        }
+
         // PerMachine 설치본인데 관리자 권한이 없는 경우: UAC 관리자 권한 승격(runas) 실행
-        if (meta.defaultScope == EasyInstallScope::PerMachine && !isProcessElevated()) {
+        if (meta.defaultScope == EasyInstallScope::PerMachine && !isProcessElevated() && !skipElevationForWritableDir) {
             SHELLEXECUTEINFOW sei = { sizeof(sei) };
             sei.fMask = SEE_MASK_NOCLOSEPROCESS;
             sei.hwnd = nullptr;
@@ -122,8 +145,10 @@ int wmain(int argc, wchar_t* argv[]) {
             }
         }
 
-        // 4단계 정식 설치 마법사 실행
-        INT_PTR res = InstallerWizard::showWizard(hInstance, nullptr, meta, footer);
+        // 자동 업데이트(--update) 또는 4단계 정식 설치 마법사 실행
+        INT_PTR res = isAutoUpdate
+            ? InstallerWizard::showAutoUpdate(hInstance, nullptr, meta, footer, cmdLine)
+            : InstallerWizard::showWizard(hInstance, nullptr, meta, footer);
         CoUninitialize();
         return (res == IDOK) ? 0 : 1;
     }

@@ -35,19 +35,13 @@ AI 에이전트(당신)가 개발 중 **실제로 저질렀던 치명적인 실�
     1. 도구 설치 후 필요한 환경 변수 갱신, 바이너리 검증, 후속 작업은 **에이전트가 직접 실행(`run_command`)하여 사용자가 곧바로 쓸 수 있는 상태로 완결**해 둘 것.
     2. 사용자에게 터미널 명령어를 안내할 때는 IDE 재시작 전까지 환경 변수가 상속되지 않는 문제를 감안하여 **무조건 검증된 절대 경로**를 기본으로 제공할 것.
 - **배포 산출물 중복 생성 및 패치 수정 시 버전(Version) 미갱신 금지**:
-  - 배포 아카이브는 중복 파일 없이 **단일 표준 버전 명칭(예: `easyinstall_v1.0.0_Portable.zip`) 딱 1개만** 정갈하게 생성할 것.
-  - 코드/리소스 수정 및 배포가 발생하면 반드시 **시맨틱 버저닝(SemVer) 규칙에 따라 버전 번호를 명확히 상향(`v1.0.0` ➡️ `v1.0.1`)**하여 릴리스할 것.
-- **설치 프로그램(Setup.exe) 생성 시 외부 도구 탐색 낭비 금지 및 EasyInstall 표준 파이프라인 준수**:
-  - **실제 실수**: 설치 프로그램(Setup.exe) 생성 지시를 받았을 때, 프로젝트 환경에 구축된 자체 빌더를 확인하지 않고 Inno Setup(`iscc`), NSIS(`makensis`) 등 엉뚱한 외부 도구를 찾으며 헤매고 시간을 지체함. 동일 워크스페이스 그룹(`D:\coding\visualstudio\easyinstall`)에 전용 인스톨러 빌더가 이미 완성되어 있음에도 이를 즉시 활용하지 못함.
+  - 포터블(`*_Portable.zip`)은 생성하지 않으며, `dist\` 폴더에는 **`EasyInstall_v<버전>_Setup.exe`** 와 이를 압축한 **`EasyInstall_v<버전>_Setup.zip`** 딱 2개만 유지할 것(구버전 삭제).
+  - 코드/리소스 수정 및 배포가 발생하면 반드시 **시맨틱 버저닝(SemVer) 규칙에 따라 버전 번호를 명확히 상향**할 것.
+- **설치 프로그램(Setup.exe) 및 압축본(Setup.zip) 생성 시 EasyInstall 표준 파이프라인 준수**:
   - **방지 원칙 (표준 배포 패키징 파이프라인)**:
-    1. **단일 설치 파일 빌더 절대 경로**:  
-       `& "D:\coding\visualstudio\easyinstall\bin\Release\easyinstall.exe" -i "<입력_바이너리_또는_폴더>" -o "<출력경로>\Setup.exe" -n "<프로그램명>" -v "<버전>" -p "ai-open.kr" -m "<메인_exe명>"`  
-       *(예: `& "D:\coding\visualstudio\easyinstall\bin\Release\easyinstall.exe" -i "D:\coding\visualstudio\clearMax\build\Release\clearMax.exe" -o "D:\coding\visualstudio\clearMax\ClearMax_Setup.exe" -n "clearMax" -v "1.14" -p "ai-open.kr" -m "clearMax.exe"`)*
-    2. **무설치 포터블 압축 아카이브 생성**:  
-       `powershell -Command "Compress-Archive -Path '<바이너리_경로>' -DestinationPath '<출력경로>\<프로그램명>_portable.zip' -Force"`
-    3. **GitHub Release 자동 배포 규격**:  
-       `gh release create <버전태그> <Setup.exe> <portable.zip> -F <릴리스노트.md> -t "<버전태그>"`
-    4. 설치 파일 생성 요구 시 타사 도구(`iscc`, `makensis` 등)를 일절 찾지 말고, 위 `easyinstall.exe` 절대 경로를 이용하여 즉시 1초 만에 원스톱으로 빌드할 것.
+    1. **원스톱 패키징 스크립트 실행 (`dist\` 출력 필수)**:  
+       `& "D:\coding\visualstudio\package_dist.ps1" -InputPath "D:\coding\visualstudio\easyinstall\bin\Release\easyinstall.exe" -Name "EasyInstall" -Version "<버전>" -MainExe "easyinstall.exe"`
+    2. **자동 업데이트(`--update`) 호환 유지**: `easyinstall.cpp`와 `InstallerWizard.cpp`는 `--update --wait-pid <PID> [--dir "<폴더>"]` 인자를 지원하므로, 수정 후 반드시 `easyinstall.sln` Release/x64 재빌드로 `bin\Release\easyinstall.exe`를 최신 유지할 것(모든 타 프로그램의 `Setup.exe` 스텁으로 사용됨).
 
 
 ### 🛠️ 도구 사용 실수 방지: `replace_file_content` 줄 번호 포함 금지

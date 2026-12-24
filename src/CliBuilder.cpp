@@ -96,11 +96,7 @@ int CliBuilder::run(int argc, wchar_t* argv[]) {
     }
 
     if (config.outputPath.empty()) {
-        std::wstring baseName = config.appName.empty() ? PathFindFileNameW(config.inputPath.c_str()) : config.appName;
-        wchar_t fullIn[MAX_PATH];
-        GetFullPathNameW(config.inputPath.c_str(), MAX_PATH, fullIn, nullptr);
-        PathRemoveFileSpecW(fullIn);
-        config.outputPath = std::wstring(fullIn) + L"\\" + baseName + L"_Setup.exe";
+        config.outputPath = Builder::suggestDefaultOutputPath(config.inputPath, config.appName, config.appVersion);
     }
 
     printConsole(L"====================================================\n");

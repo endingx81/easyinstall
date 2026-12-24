@@ -88,6 +88,74 @@ std::vector<std::wstring> Builder::findExecutableFiles(const std::wstring& dirPa
     return exeList;
 }
 
+static bool isBuildSubdirName(const std::wstring& name) {
+    std::wstring lower = name;
+    std::transform(lower.begin(), lower.end(), lower.begin(), ::towlower);
+    static const wchar_t* const kBuildDirs[] = {
+        L"release", L"debug", L"x64", L"x86", L"win32", L"win-x64", L"win-x86",
+        L"anycpu", L"bin", L"build", L"publish", L"out", L"output", L"dist",
+        L"net8.0-windows", L"net8.0", L"net9.0-windows", L"net9.0"
+    };
+    for (const wchar_t* candidate : kBuildDirs) {
+        if (lower == candidate) return true;
+    }
+    return false;
+}
+
+std::wstring Builder::suggestDefaultOutputPath(const std::wstring& inputPath, const std::wstring& appName, const std::wstring& appVersion) {
+    if (inputPath.empty()) return L"";
+
+    wchar_t fullIn[MAX_PATH];
+    if (GetFullPathNameW(inputPath.c_str(), MAX_PATH, fullIn, nullptr) == 0) {
+        wcscpy_s(fullIn, inputPath.c_str());
+    }
+    PathRemoveBackslashW(fullIn);
+
+    std::wstring baseName = appName;
+    if (baseName.empty()) {
+        baseName = PathFindFileNameW(fullIn);
+        if (baseName.size() > 4) {
+            std::wstring ext = baseName.substr(baseName.size() - 4);
+            std::transform(ext.begin(), ext.end(), ext.begin(), ::towlower);
+            if (ext == L".exe") {
+                baseName = baseName.substr(0, baseName.size() - 4);
+            }
+        }
+        if (baseName.empty()) baseName = L"App";
+    }
+
+    wchar_t projDir[MAX_PATH];
+    wcscpy_s(projDir, fullIn);
+    DWORD attr = GetFileAttributesW(fullIn);
+    if (attr == INVALID_FILE_ATTRIBUTES || !(attr & FILE_ATTRIBUTE_DIRECTORY)) {
+        PathRemoveFileSpecW(projDir);
+        PathRemoveBackslashW(projDir);
+    }
+
+    // 빌드 산출물 중간 폴더(bin, build, Release, x64 등)를 거슬러 올라가 프로젝트 루트의 dist 폴더를 찾는다
+    for (int step = 0; step < 4; ++step) {
+        if (PathIsRootW(projDir)) break;
+        const wchar_t* leaf = PathFindFileNameW(projDir);
+        if (!leaf || !isBuildSubdirName(leaf)) break;
+
+        wchar_t parentDir[MAX_PATH];
+        wcscpy_s(parentDir, projDir);
+        PathRemoveFileSpecW(parentDir);
+        PathRemoveBackslashW(parentDir);
+        if (wcslen(parentDir) == 0 || PathIsRootW(parentDir)) break;
+        wcscpy_s(projDir, parentDir);
+    }
+
+    std::wstring verTag;
+    if (!appVersion.empty()) {
+        verTag = (appVersion[0] == L'v' || appVersion[0] == L'V') ? (L"_" + appVersion) : (L"_v" + appVersion);
+    }
+
+    std::wstring rootDir(projDir);
+    if (!rootDir.empty() && rootDir.back() != L'\\') rootDir += L'\\';
+    return rootDir + L"dist\\" + baseName + verTag + L"_Setup.exe";
+}
+
 BuildResult Builder::build(const BuilderConfig& config, ProgressCallback callback) {
     BuildResult result;
 

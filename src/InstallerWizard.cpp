@@ -284,6 +284,10 @@ struct WizardState {
     bool createStartMenu;
     bool launchNow;
     bool installSuccess;
+    bool autoUpdate = false;
+    bool silent = false;
+    DWORD waitPid = 0;
+    std::wstring overrideDir;
     std::wstring installError;
     HFONT hTitleFont = nullptr;
 };
@@ -694,6 +698,26 @@ static void runInstallWorker(HWND hDlg, WizardState* state) {
     CoUninitialize();
 }
 
+static void runAutoUpdateWorker(HWND hDlg, WizardState* state) {
+    if (state->waitPid != 0) {
+        PostMessageW(hDlg, WM_INSTALL_PROGRESS, 2, reinterpret_cast<LPARAM>(_wcsdup(L"기존 프로그램 종료 대기 중...")));
+        HANDLE hOldProc = OpenProcess(SYNCHRONIZE, FALSE, state->waitPid);
+        if (hOldProc) {
+            WaitForSingleObject(hOldProc, 5000);
+            CloseHandle(hOldProc);
+        }
+    }
+
+    enableDebugPrivilege();
+    std::vector<DWORD> runningPids = findRunningProcesses(state->installPath, state->meta.mainExeName);
+    if (!runningPids.empty()) {
+        PostMessageW(hDlg, WM_INSTALL_PROGRESS, 5, reinterpret_cast<LPARAM>(_wcsdup(L"실행 중인 프로그램 정리 중...")));
+        terminateTargetProcesses(runningPids);
+    }
+
+    runInstallWorker(hDlg, state);
+}
+
 static INT_PTR CALLBACK WizardDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam) {
     WizardState* state = reinterpret_cast<WizardState*>(GetWindowLongPtr(hDlg, DWLP_USER));
 
@@ -714,21 +738,26 @@ static INT_PTR CALLBACK WizardDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM
 
         // 기존 설치 경로가 레지스트리에 등록되어 있는지 우선 확인 (버전업 재설치 지원)
         bool foundExistingPath = false;
-        const HKEY searchRoots[] = { HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER };
-        for (HKEY hRoot : searchRoots) {
-            std::wstring subKey = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + state->meta.appName;
-            HKEY hKey = nullptr;
-            if (RegOpenKeyExW(hRoot, subKey.c_str(), 0, KEY_READ, &hKey) == ERROR_SUCCESS) {
-                wchar_t existingPath[MAX_PATH] = { 0 };
-                DWORD dwSize = sizeof(existingPath);
-                DWORD dwType = REG_SZ;
-                if (RegQueryValueExW(hKey, L"InstallLocation", nullptr, &dwType, reinterpret_cast<LPBYTE>(existingPath), &dwSize) == ERROR_SUCCESS && wcslen(existingPath) > 0) {
-                    state->installPath = existingPath;
-                    foundExistingPath = true;
+        if (!state->overrideDir.empty()) {
+            state->installPath = state->overrideDir;
+            foundExistingPath = true;
+        } else {
+            const HKEY searchRoots[] = { HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER };
+            for (HKEY hRoot : searchRoots) {
+                std::wstring subKey = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + state->meta.appName;
+                HKEY hKey = nullptr;
+                if (RegOpenKeyExW(hRoot, subKey.c_str(), 0, KEY_READ, &hKey) == ERROR_SUCCESS) {
+                    wchar_t existingPath[MAX_PATH] = { 0 };
+                    DWORD dwSize = sizeof(existingPath);
+                    DWORD dwType = REG_SZ;
+                    if (RegQueryValueExW(hKey, L"InstallLocation", nullptr, &dwType, reinterpret_cast<LPBYTE>(existingPath), &dwSize) == ERROR_SUCCESS && wcslen(existingPath) > 0) {
+                        state->installPath = existingPath;
+                        foundExistingPath = true;
+                    }
+                    RegCloseKey(hKey);
                 }
-                RegCloseKey(hKey);
+                if (foundExistingPath) break;
             }
-            if (foundExistingPath) break;
         }
 
         if (!foundExistingPath) {
@@ -774,6 +803,19 @@ static INT_PTR CALLBACK WizardDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM
             SendDlgItemMessageW(hDlg, IDC_WIZARD_HEADER_TITLE, WM_SETFONT, reinterpret_cast<WPARAM>(state->hTitleFont), TRUE);
             SendDlgItemMessageW(hDlg, IDC_STATIC_WELCOME_TITLE, WM_SETFONT, reinterpret_cast<WPARAM>(state->hTitleFont), TRUE);
             SendDlgItemMessageW(hDlg, IDC_STATIC_COMPLETE_TITLE, WM_SETFONT, reinterpret_cast<WPARAM>(state->hTitleFont), TRUE);
+        }
+
+        if (state->autoUpdate) {
+            SetWindowTextW(hDlg, (state->meta.appName + L" 업데이트").c_str());
+            state->currentPage = 3;
+            updateWizardPage(hDlg, state);
+            SetDlgItemTextW(hDlg, IDC_WIZARD_HEADER_TITLE, (state->meta.appName + L" " + state->meta.appVersion + L" 업데이트 중").c_str());
+            SetDlgItemTextW(hDlg, IDC_WIZARD_HEADER_SUBTITLE, L"새 버전을 설치한 후 자동으로 다시 시작합니다...");
+            if (state->silent) {
+                ShowWindow(hDlg, SW_HIDE);
+            }
+            std::thread(runAutoUpdateWorker, hDlg, state).detach();
+            return TRUE;
         }
 
         state->currentPage = 1;
@@ -903,8 +945,27 @@ static INT_PTR CALLBACK WizardDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM
         return TRUE;
     }
 
+    case WM_WINDOWPOSCHANGING: {
+        if (state && state->silent) {
+            auto* wp = reinterpret_cast<WINDOWPOS*>(lParam);
+            wp->flags &= ~SWP_SHOWWINDOW;
+            wp->flags |= SWP_HIDEWINDOW;
+        }
+        break;
+    }
+
     case WM_INSTALL_COMPLETE: {
         state->installSuccess = (wParam == 1);
+        if (state->autoUpdate && state->installSuccess) {
+            std::wstring mainExe = state->installPath + L"\\" + state->meta.mainExeName;
+            ShellExecuteW(nullptr, L"open", mainExe.c_str(), nullptr, state->installPath.c_str(), SW_SHOW);
+            EndDialog(hDlg, IDOK);
+            return TRUE;
+        }
+        if (state->autoUpdate && state->silent) {
+            EndDialog(hDlg, IDCANCEL);
+            return TRUE;
+        }
         state->currentPage = 4;
         updateWizardPage(hDlg, state);
         if (!state->installSuccess) {
@@ -936,6 +997,40 @@ INT_PTR InstallerWizard::showWizard(HINSTANCE hInstance, HWND hParent, const Pac
     state.launchNow = meta.launchAfterInstall;
     state.installSuccess = false;
     state.hTitleFont = nullptr;
+
+    return DialogBoxParamW(hInstance, MAKEINTRESOURCEW(IDD_WIZARD_DIALOG), hParent, WizardDlgProc, reinterpret_cast<LPARAM>(&state));
+}
+
+INT_PTR InstallerWizard::showAutoUpdate(HINSTANCE hInstance, HWND hParent, const PackageMeta& meta, const EasyInstallFooter& footer, const std::wstring& cmdLine) {
+    WizardState state;
+    state.currentPage = 3;
+    state.meta = meta;
+    state.footer = footer;
+    state.createDesktop = false;
+    state.createStartMenu = false;
+    state.launchNow = true;
+    state.installSuccess = false;
+    state.autoUpdate = true;
+    state.silent = (cmdLine.find(L"--silent") != std::wstring::npos);
+    state.hTitleFont = nullptr;
+
+    size_t pidPos = cmdLine.find(L"--wait-pid");
+    if (pidPos != std::wstring::npos) {
+        const wchar_t* p = cmdLine.c_str() + pidPos + 10;
+        while (*p == L' ' || *p == L'=') p++;
+        state.waitPid = static_cast<DWORD>(_wtoi(p));
+    }
+
+    size_t dirPos = cmdLine.find(L"--dir");
+    if (dirPos != std::wstring::npos) {
+        size_t q1 = cmdLine.find(L'\"', dirPos + 5);
+        if (q1 != std::wstring::npos) {
+            size_t q2 = cmdLine.find(L'\"', q1 + 1);
+            if (q2 != std::wstring::npos && q2 > q1 + 1) {
+                state.overrideDir = cmdLine.substr(q1 + 1, q2 - q1 - 1);
+            }
+        }
+    }
 
     return DialogBoxParamW(hInstance, MAKEINTRESOURCEW(IDD_WIZARD_DIALOG), hParent, WizardDlgProc, reinterpret_cast<LPARAM>(&state));
 }
