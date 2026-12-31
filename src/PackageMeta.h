@@ -35,6 +35,7 @@ struct PackageMeta {
     bool createDesktopShortcut;         // 바탕화면 바로가기 기본 체크
     bool createStartMenuShortcut;       // 시작메뉴 등록 기본 체크
     bool launchAfterInstall;            // 설치 후 즉시 실행 기본 체크
+    bool runRegisterCommand;            // 설치 시 --register / 제거 시 --unregister 호출 (opt-in, 기본 꺼짐)
     unsigned long long uncompressedSize;// 전체 압축 해제 용량 (바이트)
 
     PackageMeta()
@@ -42,6 +43,7 @@ struct PackageMeta {
           createDesktopShortcut(true),
           createStartMenuShortcut(true),
           launchAfterInstall(true),
+          runRegisterCommand(false),
           uncompressedSize(0) {}
 
     // 직렬화

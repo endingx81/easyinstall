@@ -154,6 +154,12 @@ int wmain(int argc, wchar_t* argv[]) {
     }
 
     // 5. 빌더(easyinstall.exe) 모드
+    // 방어선: 구버전 설치기가 --register/--unregister로 실행해도
+    // 빌더 GUI를 띄우지 않고 조용히 종료한다.
+    if (argc == 2 && (wcscmp(argv[1], L"--register") == 0 || wcscmp(argv[1], L"--unregister") == 0)) {
+        CoUninitialize();
+        return 0;
+    }
     // CLI 인자가 주어졌는지 검사
     if (argc > 1) {
         int cliRes = CliBuilder::run(argc, argv);

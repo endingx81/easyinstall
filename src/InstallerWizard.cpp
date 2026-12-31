@@ -639,6 +639,9 @@ static void runInstallWorker(HWND hDlg, WizardState* state) {
         DWORD sizeKB = static_cast<DWORD>(state->meta.uncompressedSize / 1024);
         RegSetValueExW(hKey, L"EstimatedSize", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&sizeKB), sizeof(sizeKB));
 
+        DWORD dRegister = state->meta.runRegisterCommand ? 1 : 0;
+        RegSetValueExW(hKey, L"EasyInstallRunRegister", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&dRegister), sizeof(dRegister));
+
         DWORD dOne = 1;
         RegSetValueExW(hKey, L"NoModify", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&dOne), sizeof(dOne));
         RegSetValueExW(hKey, L"NoRepair", 0, REG_DWORD, reinterpret_cast<const BYTE*>(&dOne), sizeof(dOne));
@@ -646,8 +649,11 @@ static void runInstallWorker(HWND hDlg, WizardState* state) {
         RegCloseKey(hKey);
     }
 
-    // 5. 메인 실행 파일 등록 명령 자동 실행 (--register 지원 프로그램)
-    if (PathFileExistsW(mainExePath.c_str())) {
+    // 5. 메인 실행 파일 등록 명령 실행 (--register opt-in 프로그램만)
+    // 기본값은 호출하지 않는다. 프로그램이 이를 조용히 처리하지 않으면
+    // 설치 완료 전에 프로그램 창이 먼저 뜨는 사고가 반복됐기 때문이다.
+    // 파일 연결/셸 메뉴 등록이 필요한 프로그램만 패키징 시 --register 1로 켠다.
+    if (state->meta.runRegisterCommand && PathFileExistsW(mainExePath.c_str())) {
         std::wstring lowerMain = state->meta.mainExeName;
         for (auto& ch : lowerMain) ch = towlower(ch);
         if (lowerMain == L"easyzip.exe") {
@@ -677,7 +683,7 @@ static void runInstallWorker(HWND hDlg, WizardState* state) {
             }
         }
 
-        // 모든 프로그램에 대해 --register 자동 실행!
+        // opt-in한 프로그램에 대해서만 --register 실행
         std::wstring regCmd = L"\"" + mainExePath + L"\" --register";
         STARTUPINFOW si = { sizeof(si) };
         PROCESS_INFORMATION pi = { 0 };

@@ -16,12 +16,14 @@ struct BuilderConfig {
     bool createDesktopShortcut;         // 바탕화면 바로가기 기본 체크
     bool createStartMenuShortcut;       // 시작메뉴 등록 기본 체크
     bool launchAfterInstall;            // 완료 후 실행 기본 체크
+    bool runRegisterCommand;            // 설치 시 --register / 제거 시 --unregister 호출 (opt-in, 기본 꺼짐)
 
     BuilderConfig()
         : defaultScope(EasyInstallScope::PerMachine),
           createDesktopShortcut(true),
           createStartMenuShortcut(true),
-          launchAfterInstall(true) {}
+          launchAfterInstall(true),
+          runRegisterCommand(false) {}
 };
 
 struct BuildResult {

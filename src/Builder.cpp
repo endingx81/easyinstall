@@ -255,6 +255,7 @@ BuildResult Builder::build(const BuilderConfig& config, ProgressCallback callbac
     meta.createDesktopShortcut = config.createDesktopShortcut;
     meta.createStartMenuShortcut = config.createStartMenuShortcut;
     meta.launchAfterInstall = config.launchAfterInstall;
+    meta.runRegisterCommand = config.runRegisterCommand;
     meta.uncompressedSize = totalUncompressed;
 
     std::vector<uint8_t> serializedMeta = meta.serialize();

@@ -319,7 +319,7 @@ static INT_PTR CALLBACK UninstDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM
 
             // 임시 exe를 --uninstall-worker 모드로 실행
             DWORD currentPid = GetCurrentProcessId();
-            std::wstring args = L"--uninstall-worker \"" + std::wstring(installDir) + L"\" \"" + s_meta.appName + L"\" " + std::to_wstring(static_cast<int>(s_meta.defaultScope)) + L" " + std::to_wstring(currentPid);
+            std::wstring args = L"--uninstall-worker \"" + std::wstring(installDir) + L"\" \"" + s_meta.appName + L"\" " + std::to_wstring(static_cast<int>(s_meta.defaultScope)) + L" " + std::to_wstring(currentPid) + L" " + (s_meta.runRegisterCommand ? L"1" : L"0");
             
             SHELLEXECUTEINFOW sei = { sizeof(sei) };
             sei.fMask = SEE_MASK_NOCLOSEPROCESS;
@@ -388,6 +388,11 @@ int Uninstaller::run(HINSTANCE hInstance, const std::wstring& cmdLine) {
                 if (workerIdx + 4 < argc) {
                     parentPid = static_cast<DWORD>(_wtoi(argv[workerIdx + 4]));
                 }
+                // --unregister 호출 여부 (opt-in, 인자가 없으면 호출하지 않음)
+                bool runUnregister = false;
+                if (workerIdx + 5 < argc) {
+                    runUnregister = (_wtoi(argv[workerIdx + 5]) != 0);
+                }
 
                 // 부모 프로세스(uninstall.exe)가 완전히 종료되어 파일 핸들을 놓을 때까지 대기
                 if (parentPid > 0) {
@@ -399,7 +404,7 @@ int Uninstaller::run(HINSTANCE hInstance, const std::wstring& cmdLine) {
                 }
                 Sleep(500);
 
-                // 1. 메인 실행 파일 등록 해제 명령 실행 (--unregister 지원 프로그램)
+                // 1. 메인 실행 파일 등록 해제 명령 실행 (--register opt-in 프로그램만)
                 std::wstring mainExe = targetDir + L"\\" + appName + L".exe";
                 if (!PathFileExistsW(mainExe.c_str())) {
                     // 폴더 내 첫 번째 .exe (uninstall.exe 제외) 탐색
@@ -417,7 +422,7 @@ int Uninstaller::run(HINSTANCE hInstance, const std::wstring& cmdLine) {
                     }
                 }
 
-                if (PathFileExistsW(mainExe.c_str())) {
+                if (runUnregister && PathFileExistsW(mainExe.c_str())) {
                     std::wstring unregCmd = L"\"" + mainExe + L"\" --unregister";
                     STARTUPINFOW si = { sizeof(si) };
                     PROCESS_INFORMATION pi = { 0 };

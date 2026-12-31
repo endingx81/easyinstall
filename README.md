@@ -59,6 +59,7 @@ easyinstall.exe -i "D:\MyAppFolder" -o "D:\Dist\MyApp_Setup.exe" -n "MyApp" -v "
       --desktop-shortcut <1|0> 바탕화면 바로가기 기본 체크 (기본값: 1)
       --start-menu <1|0>       시작 메뉴 바로가기 기본 체크 (기본값: 1)
       --launch <1|0>           설치 완료 후 즉시 실행 체크 (기본값: 1)
+      --register <1|0>         설치 시 --register, 제거 시 --unregister 호출 (기본값: 0)
   -h, --help                   도움말 출력
 ```
 
@@ -82,3 +83,7 @@ easyinstall.exe -i "D:\MyAppFolder" -o "D:\Dist\MyApp_Setup.exe" -n "MyApp" -v "
 
 본 프로젝트는 [MIT License](LICENSE)에 따라 자유롭게 사용 및 수정, 배포할 수 있습니다.
 내장된 압축 모듈은 `miniz` 라이브러리(MIT)를 사용합니다.
+
+> **`--register` 호출은 기본 꺼짐(opt-in)입니다 (v1.0.12~).** 파일 연결·셸 메뉴 등록이
+> 필요한 프로그램만 `--register 1`(또는 `package_dist.ps1 -Register`, GUI 체크박스)로 켜세요.
+> 켜지 않은 프로그램은 설치/제거 중 실행되지 않으므로 설치 완료 전에 창이 뜨지 않습니다.

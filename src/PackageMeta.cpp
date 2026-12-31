@@ -85,6 +85,11 @@ std::vector<unsigned char> PackageMeta::serialize() const {
     writeVal(buf, bLaunch);
     writeVal(buf, uncompressedSize);
 
+    // v1.0.12+: --register opt-in 플래그. 구버전 메타데이터에는 없으므로
+    // 반드시 맨 끝에 붙이고, 역직렬화에서는 없을 때 기본값(false)으로 둔다.
+    unsigned char bRegister = runRegisterCommand ? 1 : 0;
+    writeVal(buf, bRegister);
+
     return buf;
 }
 
@@ -112,6 +117,15 @@ bool PackageMeta::deserialize(const unsigned char* data, size_t size, PackageMet
     outMeta.launchAfterInstall = (bLaunch != 0);
 
     if (!readVal(data, size, offset, outMeta.uncompressedSize)) return false;
+
+    // 구버전 메타데이터에는 이 바이트가 없다 = --register 호출 안 함 (기본값)
+    outMeta.runRegisterCommand = false;
+    if (offset < size) {
+        unsigned char bRegister = 0;
+        if (readVal(data, size, offset, bRegister)) {
+            outMeta.runRegisterCommand = (bRegister != 0);
+        }
+    }
 
     return true;
 }

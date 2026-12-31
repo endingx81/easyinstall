@@ -25,6 +25,7 @@
 #define IDC_BTN_BUILD                   1012
 #define IDC_STATIC_STATUS               1013
 #define IDC_PROGRESS_BUILD              1014
+#define IDC_CHK_REGISTER                1015
 
 // Wizard Dialog
 #define IDD_WIZARD_DIALOG               120

@@ -37,6 +37,7 @@ static void printHelp() {
     printConsole(L"      --desktop-shortcut <1|0> 바탕화면 바로가기 기본 체크 (기본값: 1)\n");
     printConsole(L"      --start-menu <1|0>       시작 메뉴 바로가기 기본 체크 (기본값: 1)\n");
     printConsole(L"      --launch <1|0>           완료 후 즉시 실행 기본 체크 (기본값: 1)\n");
+    printConsole(L"      --register <1|0>         설치 시 --register, 제거 시 --unregister 호출 (기본값: 0, 필요한 프로그램만 1)\n");
     printConsole(L"  -h, --help                   도움말 출력\n\n");
     printConsole(L"사용 예시:\n");
     printConsole(L"  easyinstall.exe -i \"D:\\AppFolder\" -o \"D:\\Dist\\App_Setup.exe\" -n \"MyApp\" -v \"1.0.0\"\n");
@@ -85,6 +86,15 @@ int CliBuilder::run(int argc, wchar_t* argv[]) {
             config.createStartMenuShortcut = (_wtoi(argv[++i]) != 0);
         } else if (arg == L"--launch" && i + 1 < argc) {
             config.launchAfterInstall = (_wtoi(argv[++i]) != 0);
+        } else if (arg == L"--register") {
+            // --register / --register 1 / --register 0 모두 허용 (기본 꺼짐, opt-in)
+            if (i + 1 < argc && (std::wstring(argv[i + 1]) == L"0" || std::wstring(argv[i + 1]) == L"1")) {
+                config.runRegisterCommand = (_wtoi(argv[++i]) != 0);
+            } else {
+                config.runRegisterCommand = true;
+            }
+        } else if (arg == L"--no-register") {
+            config.runRegisterCommand = false;
         } else if (arg == L"build") {
             continue;
         }

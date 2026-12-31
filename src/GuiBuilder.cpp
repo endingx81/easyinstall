@@ -93,6 +93,8 @@ static INT_PTR CALLBACK BuilderDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARA
         // 기본 체크박스
         CheckDlgButton(hDlg, IDC_CHK_DESKTOP, BST_CHECKED);
         CheckDlgButton(hDlg, IDC_CHK_STARTMENU, BST_CHECKED);
+        // --register 호출은 기본 꺼짐(opt-in): 필요한 프로그램만 체크
+        CheckDlgButton(hDlg, IDC_CHK_REGISTER, BST_UNCHECKED);
 
         // 프로그레스바 범위
         SendDlgItemMessageW(hDlg, IDC_PROGRESS_BUILD, PBM_SETRANGE32, 0, 100);
@@ -219,6 +221,7 @@ static INT_PTR CALLBACK BuilderDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARA
             ctx->config.defaultScope = (scopeIdx == 1) ? EasyInstallScope::PerUser : EasyInstallScope::PerMachine;
             ctx->config.createDesktopShortcut = (IsDlgButtonChecked(hDlg, IDC_CHK_DESKTOP) == BST_CHECKED);
             ctx->config.createStartMenuShortcut = (IsDlgButtonChecked(hDlg, IDC_CHK_STARTMENU) == BST_CHECKED);
+            ctx->config.runRegisterCommand = (IsDlgButtonChecked(hDlg, IDC_CHK_REGISTER) == BST_CHECKED);
 
             std::thread(runBuildWorker, ctx).detach();
             return TRUE;
