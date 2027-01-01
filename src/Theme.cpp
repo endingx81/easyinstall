@@ -252,20 +252,26 @@ void PaintCheck(HWND hWnd, HDC dc, const RECT& rc) {
     } else if (state == BST_CHECKED || state == BST_INDETERMINATE) {
         COLORREF fill = enabled ? kAccent : kTextDisabled;
         SquareBox(dc, boxRc, fill, fill);
-        HPEN pen = CreatePen(PS_SOLID, 2, kWhite);
-        HGDIOBJ oldPen = SelectObject(dc, pen);
-        if (state == BST_CHECKED) {
-            POINT pts[3] = {{boxRc.left + box / 5, boxRc.top + box / 2},
-                            {boxRc.left + box * 2 / 5, boxRc.bottom - box / 4},
-                            {boxRc.right - box / 5, boxRc.top + box / 4}};
-            Polyline(dc, pts, 3);
-        } else {
-            POINT pts[2] = {{boxRc.left + box / 4, (boxRc.top + boxRc.bottom) / 2},
-                            {boxRc.right - box / 4, (boxRc.top + boxRc.bottom) / 2}};
-            Polyline(dc, pts, 2);
+        // 체크 모양은 손으로 선을 긋지 않고 윈도우 기본 글리프
+        // (Segoe MDL2 Assets CheckMark U+E73E)를 쓴다.
+        HFONT glyphFont = CreateFontW(-box, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+                                      DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
+                                      CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+                                      DEFAULT_PITCH | FF_DONTCARE,
+                                      L"Segoe MDL2 Assets");
+        if (glyphFont) {
+            HGDIOBJ oldFont = SelectObject(dc, glyphFont);
+            int oldBk = SetBkMode(dc, TRANSPARENT);
+            COLORREF oldColor = SetTextColor(dc, kWhite);
+            const wchar_t* glyph = state == BST_CHECKED ? L"\uE73E" : L"\uE73C";
+            RECT glyphRc = boxRc;
+            DrawTextW(dc, glyph, 1, &glyphRc,
+                      DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+            SetTextColor(dc, oldColor);
+            SetBkMode(dc, oldBk);
+            SelectObject(dc, oldFont);
+            DeleteObject(glyphFont);
         }
-        SelectObject(dc, oldPen);
-        DeleteObject(pen);
     } else {
         SquareBox(dc, boxRc, kWhite, enabled ? kBorderStrong : kBorder);
     }

@@ -132,8 +132,8 @@ END
 //
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,0,13,0
- PRODUCTVERSION 1,0,13,0
+ FILEVERSION 1,0,14,0
+ PRODUCTVERSION 1,0,14,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS 0x1L
@@ -150,12 +150,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "ai-open.kr"
             VALUE "FileDescription", "EasyInstall - 윈도우 설치 프로그램 생성기"
-            VALUE "FileVersion", "1.0.13.0"
+            VALUE "FileVersion", "1.0.14.0"
             VALUE "InternalName", "easyinstall.exe"
             VALUE "LegalCopyright", "Copyright (C) 2026 ai-open.kr. All rights reserved."
             VALUE "OriginalFilename", "easyinstall.exe"
             VALUE "ProductName", "EasyInstall"
-            VALUE "ProductVersion", "1.0.13.0"
+            VALUE "ProductVersion", "1.0.14.0"
         END
     END
     BLOCK "VarFileInfo"

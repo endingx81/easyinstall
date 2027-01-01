@@ -209,3 +209,6 @@ AI 에이전트(당신)가 개발 중 **실제로 저질렀던 치명적인 실�
 - 입력칸은 리소스에서 ES_MULTILINE + Theme의 EM_SETRECT로 글자 세로 가운데를 맞춘다(단일행 EDIT는 EM_SETRECT top 무시, 실측). 줄바꿈 입력/붙여넣기는 Theme에서 막는다.
 - 커스텀 그리기는 더블 버퍼링, WM_CTLCOLOR* 핸들러 안에서 무효화/스타일 적용 금지(호버 깜빡임 무한 반복, clearMax 실측).
 - 디자인 수정은 설치 흐름·페이지·클릭 영역·완료 전 실행 금지·--register opt-in을 바꾸지 않는다. 검증은 D:\tmp 테스트 패키지를 실제로 띄워 전 화면 캡처로 한다.
+
+## v1.0.14 체크박스 체크 글리프 교체 (2027-01-01 사용자 지시)
+- 체크 모양을 손으로 그린 흰 선(Polyline)으로 그리지 말 것. 파란 채움은 유지하고 Segoe MDL2 Assets CheckMark(U+E73E, 중간 상태는 U+E73C)를 흰색·박스 중앙·CLEARTYPE으로 그린다. 구현은 src/Theme.cpp PaintCheck. 라디오 원·점은 그대로 둔다.
