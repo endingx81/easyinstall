@@ -1,6 +1,7 @@
 #include "Uninstaller.h"
 #include "InstallerWizard.h"
 #include "Resource.h"
+#include "Theme.h"
 #include <shlobj.h>
 #include <shlwapi.h>
 #include <commctrl.h>
@@ -243,6 +244,8 @@ static INT_PTR CALLBACK UninstDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM
     static PackageMeta s_meta;
     static HFONT s_hTitleFont = nullptr;
 
+    INT_PTR themeResult;
+    if (EasyTheme::HandleMessage(hDlg, msg, wParam, lParam, themeResult)) return themeResult;
     switch (msg) {
     case WM_INITDIALOG: {
         PackageMeta* pMeta = reinterpret_cast<PackageMeta*>(lParam);
@@ -262,15 +265,34 @@ static INT_PTR CALLBACK UninstDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM
             auto pGetDpi = reinterpret_cast<GetDpiForWindowProc>(GetProcAddress(hUser32, "GetDpiForWindow"));
             if (pGetDpi) dpi = pGetDpi(hDlg);
         }
-        int titleHeight = -MulDiv(11, dpi, 72);
-        s_hTitleFont = CreateFontW(
-            titleHeight, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
-            DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-            CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"맑은 고딕"
-        );
+        // 제목이 컨트롤 폭을 넘으면 끝 글자가 잘리므로 들어갈 때까지 폰트를 줄인다.
+        HWND hTitle = GetDlgItem(hDlg, IDC_STATIC_UNINST_TITLE);
+        RECT titleRc;
+        GetClientRect(hTitle, &titleRc);
+        std::wstring titleText = s_meta.appName + L" 프로그램을 컴퓨터에서 완전히 제거하시겠습니까?";
+        for (int pt = 11; pt >= 8; --pt) {
+            int titleHeight = -MulDiv(pt, dpi, 72);
+            s_hTitleFont = CreateFontW(
+                titleHeight, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE,
+                DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"맑은 고딕"
+            );
+            if (!s_hTitleFont || pt == 8) break;
+            HDC dc = GetDC(hTitle);
+            HGDIOBJ oldFont = SelectObject(dc, s_hTitleFont);
+            SIZE sz{};
+            GetTextExtentPoint32W(dc, titleText.c_str(),
+                                  static_cast<int>(titleText.size()), &sz);
+            SelectObject(dc, oldFont);
+            ReleaseDC(hTitle, dc);
+            if (sz.cx <= titleRc.right - titleRc.left) break;
+            DeleteObject(s_hTitleFont);
+            s_hTitleFont = nullptr;
+        }
         if (s_hTitleFont) {
             SendDlgItemMessageW(hDlg, IDC_STATIC_UNINST_TITLE, WM_SETFONT, reinterpret_cast<WPARAM>(s_hTitleFont), TRUE);
         }
+        EasyTheme::Apply(hDlg, {IDC_STATIC_UNINST_DESC, IDC_STATIC_UNINST_STATUS});
         return TRUE;
     }
 

@@ -109,6 +109,7 @@
     <ClInclude Include="src\Uninstaller.h" />
     <ClInclude Include="src\CliBuilder.h" />
     <ClInclude Include="src\GuiBuilder.h" />
+    <ClInclude Include="src\Theme.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="easyinstall.cpp" />
@@ -119,6 +120,7 @@
     <ClCompile Include="src\Uninstaller.cpp" />
     <ClCompile Include="src\CliBuilder.cpp" />
     <ClCompile Include="src\GuiBuilder.cpp" />
+    <ClCompile Include="src\Theme.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="easyinstall.rc" />

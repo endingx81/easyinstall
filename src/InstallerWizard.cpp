@@ -1,5 +1,6 @@
 #include "InstallerWizard.h"
 #include "Resource.h"
+#include "Theme.h"
 #include "miniz.h"
 #include <shlobj.h>
 #include <shlwapi.h>
@@ -726,6 +727,8 @@ static void runAutoUpdateWorker(HWND hDlg, WizardState* state) {
 
 static INT_PTR CALLBACK WizardDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam) {
     WizardState* state = reinterpret_cast<WizardState*>(GetWindowLongPtr(hDlg, DWLP_USER));
+    INT_PTR themeResult;
+    if (EasyTheme::HandleMessage(hDlg, msg, wParam, lParam, themeResult)) return themeResult;
 
     switch (msg) {
     case WM_INITDIALOG: {
@@ -810,6 +813,10 @@ static INT_PTR CALLBACK WizardDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM
             SendDlgItemMessageW(hDlg, IDC_STATIC_WELCOME_TITLE, WM_SETFONT, reinterpret_cast<WPARAM>(state->hTitleFont), TRUE);
             SendDlgItemMessageW(hDlg, IDC_STATIC_COMPLETE_TITLE, WM_SETFONT, reinterpret_cast<WPARAM>(state->hTitleFont), TRUE);
         }
+
+        EasyTheme::Apply(hDlg, {IDC_WIZARD_HEADER_SUBTITLE, IDC_STATIC_WELCOME_DESC,
+                                IDC_STATIC_SPACE_REQ, IDC_STATIC_SPACE_AVAIL,
+                                IDC_STATIC_INSTALL_DETAIL, IDC_STATIC_COMPLETE_DESC});
 
         if (state->autoUpdate) {
             SetWindowTextW(hDlg, (state->meta.appName + L" 업데이트").c_str());

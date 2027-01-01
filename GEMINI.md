@@ -199,3 +199,13 @@ AI 에이전트(당신)가 개발 중 **실제로 저질렀던 치명적인 실�
 - 단일 인스턴스 앱은 설치 중 실행되면 설정 창을 띄울 수 있으므로, 설치 중 앱을 실행해 검증/등록하는 방식은 금지한다. 검증은 --selftest 같은 창 없는 모드로 한다.
 - 이 규칙은 모든 프로그램 공통이다. (EasyCapture v1.0.0에서 설치 완료 전에 프로그램 창이 먼저 떠서 사용자가 지적함 — 반복되는 문제라 공통사항으로 기록)
 - **easyinstall의 `--register`/`--unregister` 자동 호출은 기본 꺼짐(opt-in)이다 (2026-12-31 사용자 결정, easyinstall v1.0.12).** 파일 연결·셸 메뉴 등록이 필요한 프로그램만 패키징 시 `package_dist.ps1 -Register`(또는 easyinstall CLI `--register 1`, GUI 체크박스)로 켠다. opt-in 현황: clearMax·easypic·easyzip(파일 연결/셸 메뉴), easycapture(시작프로그램 경로 갱신/해제), easyplayer(--unregister 파일 연결 정리). 나머지는 호출하지 않는다. 그래도 프로그램 진입부에서 `--register`/`--unregister`를 창 없이 처리하는 무음 처리는 방어선으로 유지한다.
+
+## 디자인 규칙: 밝은 테마 (2027-01-01 사용자 지시, v1.0.13, clearMax v1.46 기준)
+- 설치 마법사·제거·빌더 GUI 전부 흰 배경(회색 다이얼로그 금지), 본문 글자 #1F2937, 보조 글자 #6B7280.
+- 네모 모서리(반경 0), 버튼·카드 그림자 없음, 옅은 테두리(#E5E7EB/#D1D5DB)만으로 구분. 알약·둥근 모서리·연보라 금지.
+- 주요 버튼(다음/설치/완료/제거 시작/생성) 파란색, 일반 버튼 흰색+옅은 테두리, 체크박스 파란 채움+흰 체크, 진행바 옅은 회색 트랙+파란 채움, 그룹박스는 흰 카드+작은 회색 제목.
+- 구현은 `src/Theme.cpp`(EasyTheme::Apply/HandleMessage) 한 곳에서만 한다. 다이얼로그 프로시저 맨 앞에서 HandleMessage를 호출하고 WM_INITDIALOG에서 Apply한다. 새 다이얼로그를 만들면 반드시 연결할 것.
+- 오너드로우 버튼은 기본 버튼(Enter)이 사라지므로 DM_GETDEFID/DM_SETDEFID와 BM_SETSTYLE 가드를 유지할 것.
+- 입력칸은 리소스에서 ES_MULTILINE + Theme의 EM_SETRECT로 글자 세로 가운데를 맞춘다(단일행 EDIT는 EM_SETRECT top 무시, 실측). 줄바꿈 입력/붙여넣기는 Theme에서 막는다.
+- 커스텀 그리기는 더블 버퍼링, WM_CTLCOLOR* 핸들러 안에서 무효화/스타일 적용 금지(호버 깜빡임 무한 반복, clearMax 실측).
+- 디자인 수정은 설치 흐름·페이지·클릭 영역·완료 전 실행 금지·--register opt-in을 바꾸지 않는다. 검증은 D:\tmp 테스트 패키지를 실제로 띄워 전 화면 캡처로 한다.

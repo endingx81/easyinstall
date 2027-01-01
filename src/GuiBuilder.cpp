@@ -1,5 +1,6 @@
 #include "GuiBuilder.h"
 #include "Builder.h"
+#include "Theme.h"
 #include "Resource.h"
 #include <shlobj.h>
 #include <shlwapi.h>
@@ -72,6 +73,8 @@ static void runBuildWorker(GuiBuildAsyncContext* ctx) {
 }
 
 static INT_PTR CALLBACK BuilderDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARAM lParam) {
+    INT_PTR themeResult;
+    if (EasyTheme::HandleMessage(hDlg, msg, wParam, lParam, themeResult)) return themeResult;
     switch (msg) {
     case WM_INITDIALOG: {
         // 아이콘 설정
@@ -100,6 +103,7 @@ static INT_PTR CALLBACK BuilderDlgProc(HWND hDlg, UINT msg, WPARAM wParam, LPARA
         SendDlgItemMessageW(hDlg, IDC_PROGRESS_BUILD, PBM_SETRANGE32, 0, 100);
 
         SetDlgItemTextW(hDlg, IDC_STATIC_STATUS, L"대상 폴더/파일을 드래그하여 올려놓거나 [찾아보기]를 선택하십시오.");
+        EasyTheme::Apply(hDlg, {IDC_STATIC_STATUS});
         return TRUE;
     }
 
